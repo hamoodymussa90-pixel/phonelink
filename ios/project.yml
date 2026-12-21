@@ -15,7 +15,7 @@ targets:
         CFBundleDisplayName: PhoneLink
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIBackgroundModes: [location, bluetooth-peripheral]
+        UIBackgroundModes: [location, bluetooth-central]
         NSBluetoothAlwaysUsageDescription: >-
           Sends GPS and album artwork to your car's head unit over Bluetooth.
         NSLocationAlwaysAndWhenInUseUsageDescription: >-

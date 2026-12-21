@@ -10,7 +10,7 @@ import android.os.IBinder
 import android.util.Log
 
 /**
- * Foreground service gluing BtMetadataListener -> (PhoneLinkClient | BleLinkClient)
+ * Foreground service gluing BtMetadataListener -> (PhoneLinkClient | BleLinkPeripheral)
  * and publishing dashboard state via DashboardBus.
  *
  * Transport is chosen in settings: Wi-Fi hotspot WebSocket (default, fast)
@@ -28,7 +28,7 @@ class LinkForegroundService : Service(), PhoneLinkClient.Listener, BtMetadataLis
     }
 
     private var ws: PhoneLinkClient? = null
-    private var ble: BleLinkClient? = null
+    private var ble: BleLinkPeripheral? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -36,7 +36,7 @@ class LinkForegroundService : Service(), PhoneLinkClient.Listener, BtMetadataLis
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         if (prefs.getBoolean(KEY_BLE, false)) {
             Log.i(TAG, "Starting BLE transport")
-            ble = BleLinkClient(this, this).also {
+            ble = BleLinkPeripheral(this, this).also {
                 try {
                     it.start()
                 } catch (e: SecurityException) {

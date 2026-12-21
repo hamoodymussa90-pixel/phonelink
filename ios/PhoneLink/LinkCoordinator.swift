@@ -3,9 +3,8 @@ import CoreLocation
 import Network
 import UIKit
 
-/// Glues LinkServer + BLELinkServer + LocationStreamer + ArtworkService,
-/// and publishes state for the status UI. GPS is broadcast on both
-/// transports; artwork replies go back on the transport that sent the track.
+/// Glues LinkServer + LocationStreamer + ArtworkService, and publishes
+/// state for the status UI.
 @MainActor
 final class LinkCoordinator: ObservableObject {
 
@@ -18,7 +17,7 @@ final class LinkCoordinator: ObservableObject {
     @Published var gpsStatus = "—"
 
     private let server = LinkServer(port: 8777)
-    private let ble = BLELinkServer()
+    private let ble = BLELinkClient()
     private let location = LocationStreamer()
     private let artwork = ArtworkService()
 

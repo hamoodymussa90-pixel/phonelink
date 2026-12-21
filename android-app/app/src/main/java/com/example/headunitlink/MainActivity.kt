@@ -52,7 +52,6 @@ class MainActivity : Activity(), DashboardBus.Observer {
         }
 
         requestNeededPermissions()
-        startLink()
     }
 
     override fun onResume() {
@@ -66,25 +65,40 @@ class MainActivity : Activity(), DashboardBus.Observer {
     }
 
     private fun requestNeededPermissions() {
-        val wanted = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= 31) {
-            wanted += Manifest.permission.BLUETOOTH_SCAN
-            wanted += Manifest.permission.BLUETOOTH_CONNECT
+        val bluetoothWanted = if (bleSwitch.isChecked && Build.VERSION.SDK_INT >= 31) {
+            listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
         } else {
-            wanted += Manifest.permission.ACCESS_FINE_LOCATION
+            emptyList()
         }
-        if (Build.VERSION.SDK_INT >= 33) {
-            wanted += Manifest.permission.POST_NOTIFICATIONS
-        }
-        val missing = wanted.filter {
+        val bluetoothMissing = bluetoothWanted.filter {
             checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
-        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
+        if (bluetoothMissing.isNotEmpty()) {
+            statusText.text = "Bluetooth permissions are required for BLE"
+            requestPermissions(bluetoothMissing.toTypedArray(), 1)
+            return
+        }
+
+        startLink()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        restartLink() // retry transports now that permissions may be granted
+        if (requestCode == 1) {
+            val bluetoothMissing = bleSwitch.isChecked && Build.VERSION.SDK_INT >= 31 &&
+                listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE).any {
+                    checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+                }
+            if (bluetoothMissing) {
+                statusText.text = "Grant Bluetooth permissions, then tap Apply to retry"
+            } else {
+                restartLink()
+            }
+        }
     }
 
     private fun startLink() {
@@ -93,7 +107,7 @@ class MainActivity : Activity(), DashboardBus.Observer {
 
     private fun restartLink() {
         stopService(Intent(this, LinkForegroundService::class.java))
-        startLink()
+        requestNeededPermissions()
     }
 
     // ---- DashboardBus.Observer ----

@@ -9,7 +9,7 @@ struct ContentView: View {
                 Section("Link") {
                     LabeledContent("Server", value: "ws://172.20.10.1:8777")
                     LabeledContent("Head units connected", value: "\(coordinator.clientCount)")
-                    LabeledContent("BLE subscribers", value: "\(coordinator.bleSubscriberCount)")
+                    LabeledContent("BLE connections", value: "\(coordinator.bleSubscriberCount)")
                 }
 
                 Section("Now Playing (from head unit)") {
@@ -35,8 +35,8 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("Keep Personal Hotspot ON and the head unit joined to it. "
-                         + "Location \u{201C}Always\u{201D} permission keeps the link alive while locked.")
+                    Text("For BLE, keep the head-unit app running and grant Bluetooth access. "
+                         + "iOS can maintain BLE activity while locked, but force-quitting PhoneLink stops it.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

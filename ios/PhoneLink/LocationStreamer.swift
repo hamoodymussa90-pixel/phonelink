@@ -1,15 +1,15 @@
 import Foundation
 import CoreLocation
 
-/// Streams location at ~1 Hz. The "location" background mode keeps the app
-/// (and therefore the WebSocket server, BLE notifications + artwork lookups)
-/// alive while the iPhone is locked.
+/// Streams Core Location updates at about 1 Hz. Always authorization and the
+/// location background mode allow updates while locked; they do not guarantee
+/// uninterrupted execution of unrelated network or artwork work.
 ///
 /// Liveness fixes:
 ///  - requests temporary FULL accuracy if the user granted only approximate
 ///    location (approximate = km-level error, looks like "not live GPS")
-///  - re-sends the last fix every 1.5 s while stationary so the dashboard
-///    stream never freezes
+///  - re-sends the last known fix every 1.5 s while stationary; this is not a
+///    new GPS fix, and `fixTs` remains the original measurement time
 ///  - exposes a human-readable status so the UI can show WHY GPS is degraded
 final class LocationStreamer: NSObject, CLLocationManagerDelegate {
 
