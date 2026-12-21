@@ -30,8 +30,8 @@ final class LocationStreamer: NSObject, CLLocationManagerDelegate {
         manager.requestAlwaysAuthorization()
         manager.startUpdatingLocation()
 
-        // Stationary keep-alive: CoreLocation stops delivering when not moving;
-        // re-send the last fix so the head unit keeps getting fresh frames.
+        // Repeat the last fix for display continuity; this is not a new GPS
+        // measurement, and the original fix timestamp is preserved.
         keepAliveTimer?.invalidate()
         keepAliveTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
             guard let self, let location = self.lastLocation,
@@ -51,8 +51,8 @@ final class LocationStreamer: NSObject, CLLocationManagerDelegate {
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch manager.authorizationStatus {
         case .authorizedAlways, .authorizedWhenInUse:
-            // Background updates require the "location" UIBackgroundMode;
-            // the visible indicator makes iOS keep the stream running reliably.
+            // These settings permit background location updates; iOS still
+            // controls when the app is scheduled.
             manager.allowsBackgroundLocationUpdates = true
             manager.showsBackgroundLocationIndicator = true
             if manager.accuracyAuthorization == .reducedAccuracy {
