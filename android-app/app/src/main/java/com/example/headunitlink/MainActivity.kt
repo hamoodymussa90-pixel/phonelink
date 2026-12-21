@@ -65,8 +65,12 @@ class MainActivity : Activity(), DashboardBus.Observer {
     }
 
     private fun requestNeededPermissions() {
-        val bluetoothWanted = if (bleSwitch.isChecked && Build.VERSION.SDK_INT >= 31) {
-            listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+        val bluetoothWanted = if (Build.VERSION.SDK_INT >= 31) {
+            if (bleSwitch.isChecked) {
+                listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+            } else {
+                listOf(Manifest.permission.BLUETOOTH_CONNECT)
+            }
         } else {
             emptyList()
         }
@@ -74,7 +78,7 @@ class MainActivity : Activity(), DashboardBus.Observer {
             checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
         if (bluetoothMissing.isNotEmpty()) {
-            statusText.text = "Bluetooth permissions are required for BLE"
+            statusText.text = "Grant Bluetooth permissions to start the link service"
             requestPermissions(bluetoothMissing.toTypedArray(), 1)
             return
         }
@@ -89,10 +93,10 @@ class MainActivity : Activity(), DashboardBus.Observer {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 1) {
-            val bluetoothMissing = bleSwitch.isChecked && Build.VERSION.SDK_INT >= 31 &&
-                listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE).any {
-                    checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-                }
+            val bluetoothMissing = Build.VERSION.SDK_INT >= 31 &&
+                (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED ||
+                    (bleSwitch.isChecked &&
+                        checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) != PackageManager.PERMISSION_GRANTED))
             if (bluetoothMissing) {
                 statusText.text = "Grant Bluetooth permissions, then tap Apply to retry"
             } else {
