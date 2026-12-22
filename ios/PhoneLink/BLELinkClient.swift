@@ -62,7 +62,8 @@ final class BLELinkClient: NSObject {
             lastGpsJSON = json
             guard ready else { return }
             pendingWrites.removeAll { $0.characteristic == Self.gpsUUID }
-            enqueueMessage(Data(json.utf8), to: Self.gpsUUID)
+            // Keep the newest location ahead of queued JPEG chunks.
+            enqueueMessage(Data(json.utf8), to: Self.gpsUUID, atFront: true)
             pumpWrites()
         }
     }
