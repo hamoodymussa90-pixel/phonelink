@@ -13,6 +13,8 @@ targets:
       path: PhoneLink/Info.plist
       properties:
         CFBundleDisplayName: PhoneLink
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location, bluetooth-central]
