@@ -99,9 +99,13 @@ final class LinkCoordinator: ObservableObject {
         let scale = min(1, maxSide / max(image.size.width, image.size.height))
         guard scale < 1 else { return jpeg }
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let resized = UIGraphicsImageRenderer(size: size).image { _ in
+        // UIKit otherwise multiplies the dimensions by the phone display scale.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             image.draw(in: CGRect(origin: .zero, size: size))
         }
-        return resized.jpegData(compressionQuality: 0.7)
+        guard let small = resized.jpegData(compressionQuality: 0.7) else { return jpeg }
+        return small.count < jpeg.count ? small : jpeg
     }
 }
