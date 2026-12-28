@@ -56,7 +56,7 @@ private struct DestinationPicker: View {
     @State private var busy = false
 
     var body: some View {
-        Section("Journey destination") {
+        Section("Journey destination ? RoadGuide 1.2.1") {
             if let name = link.destination["name"] as? String {
                 Label(name, systemImage: "mappin.circle.fill")
                 Text(link.guidance).font(.subheadline)

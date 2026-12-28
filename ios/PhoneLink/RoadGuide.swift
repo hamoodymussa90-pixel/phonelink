@@ -80,7 +80,7 @@ final class RoadGuide {
         }
         let end = CLLocationCoordinate2D(latitude:lat, longitude:lon)
         if goal?.latitude != lat || goal?.longitude != lon { reset(); goal = end }
-        guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 80,
+        guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 500,
               abs(fix.timestamp.timeIntervalSinceNow) < 15 else {
             status = "Waiting for precise GPS"
             return [:]
@@ -98,7 +98,16 @@ final class RoadGuide {
             let gap = here.distance(to:foot)
             if gap < best { best = gap; index = i; match = foot }
         }
-        if best > max(45,fix.horizontalAccuracy*1.5) {
+        if fix.horizontalAccuracy > 80 || best > max(45,fix.horizontalAccuracy*1.5) {
+            if fix.horizontalAccuracy > 80 || best < 250 {
+                if fix.horizontalAccuracy <= 80 && fix.timestamp != lastSample {
+                    misses += 1
+                    lastSample = fix.timestamp
+                    if misses >= 3 { request(fix,end) }
+                }
+                status = fix.horizontalAccuracy > 80 ? "Preview only / GPS ?\(Int(fix.horizontalAccuracy)) m" : "Preview only / Checking route"
+                return ["road":geometry(index,match),"turn":status]
+            }
             if fix.timestamp != lastSample { misses += 1; lastSample = fix.timestamp }
             status = "Checking route"
             if misses >= 3 { request(fix,end) }
@@ -107,17 +116,22 @@ final class RoadGuide {
         cursor = index
         misses = 0
         let along = lengths[index]+points[index].distance(to:match)
-        var road: [Int] = []
-        for p in [match] + Array(points.dropFirst(index+1).prefix(47)) {
-            let c = p.coordinate
-            road.append(Int((c.latitude*100000).rounded()))
-            road.append(Int((c.longitude*100000).rounded()))
-        }
+        let road = geometry(index,match)
         let next = turns.first { $0.0 > along+3 }
         let left = max(0,(next?.0 ?? lengths.last!) - along)
         let distance = left >= 1000 ? String(format:"%.1f km",left/1000) : "\(Int(left.rounded())) m"
         let text = next?.1 ?? "Destination"
         status = lengths.last! - along < 20 ? "Near destination" : distance + "  /  " + String(text.prefix(82))
         return ["road":road,"turn":status]
+    }
+
+    private func geometry(_ index: Int, _ match: MKMapPoint) -> [Int] {
+        var road: [Int] = []
+        for p in [match] + Array(points.dropFirst(index+1).prefix(47)) {
+            let c = p.coordinate
+            road.append(Int((c.latitude*100000).rounded()))
+            road.append(Int((c.longitude*100000).rounded()))
+        }
+        return road
     }
 }
