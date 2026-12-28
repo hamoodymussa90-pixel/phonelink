@@ -1,8 +1,8 @@
-name: Journey GPS priority IPA
+name: Journey Destination IPA
 
 on:
   push:
-    branches: [journey-gps-priority-1211]
+    branches: [journey-destination-1227]
   workflow_dispatch:
 
 permissions:
@@ -48,3 +48,4 @@ jobs:
         with:
           name: PhoneLink-unsigned-ipa
           path: ios/PhoneLink-unsigned.ipa
+

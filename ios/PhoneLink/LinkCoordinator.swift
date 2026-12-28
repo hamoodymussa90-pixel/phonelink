@@ -8,6 +8,10 @@ import UIKit
 @MainActor
 final class LinkCoordinator: ObservableObject {
 
+    @Published var destination: [String: Any] = UserDefaults.standard.dictionary(forKey: "journeyDestination") ?? [:] {
+        didSet { UserDefaults.standard.set(destination, forKey: "journeyDestination") }
+    }
+
     @Published var clientCount = 0
     @Published var bleSubscriberCount = 0
     @Published var lastTrack = "waiting for head unit…"
@@ -50,7 +54,7 @@ final class LinkCoordinator: ObservableObject {
 
         location.onLocation = { [weak self] loc in
             guard let self else { return }
-            if let json = LocationStreamer.gpsJSON(for: loc) {
+            if let json = LocationStreamer.gpsJSON(for: loc, destination: self.destination) {
                 self.server.broadcastText(json)
                 self.ble.sendGps(json)
             }

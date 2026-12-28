@@ -97,9 +97,10 @@ final class LocationStreamer: NSObject, CLLocationManagerDelegate {
     }
 
     /// Protocol-v1 gps JSON for a CLLocation.
-    static func gpsJSON(for location: CLLocation) -> String? {
+    static func gpsJSON(for location: CLLocation, destination: [String: Any] = [:]) -> String? {
         let payload: [String: Any] = [
             "type": "gps",
+            "destination": destination,
             "ts": Date().timeIntervalSince1970,
             "fixTs": location.timestamp.timeIntervalSince1970,
             "lat": location.coordinate.latitude,
