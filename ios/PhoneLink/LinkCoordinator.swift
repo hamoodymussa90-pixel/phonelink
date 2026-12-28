@@ -20,6 +20,8 @@ final class LinkCoordinator: ObservableObject {
     @Published var lastGps = "waiting for fix…"
     @Published var gpsStatus = "—"
 
+    private let guide = RoadGuide()
+    @Published var guidance = "Waiting for GPS"
     private let server = LinkServer(port: 8777)
     private let ble = BLELinkClient()
     private let location = LocationStreamer()
@@ -54,7 +56,9 @@ final class LinkCoordinator: ObservableObject {
 
         location.onLocation = { [weak self] loc in
             guard let self else { return }
-            if let json = LocationStreamer.gpsJSON(for: loc, destination: self.destination) {
+            let road = self.guide.update(loc, self.destination)
+            self.guidance = self.guide.status
+            if let json = LocationStreamer.gpsJSON(for: loc, destination: self.destination, road: road) {
                 self.server.broadcastText(json)
                 self.ble.sendGps(json)
             }

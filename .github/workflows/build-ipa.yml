@@ -1,8 +1,8 @@
-name: Journey Destination IPA
+name: Journey Road Guide IPA
 
 on:
   push:
-    branches: [journey-destination-1227]
+    branches: [journey-road-guide-1227]
   workflow_dispatch:
 
 permissions:

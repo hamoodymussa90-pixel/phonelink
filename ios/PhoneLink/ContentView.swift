@@ -59,6 +59,7 @@ private struct DestinationPicker: View {
         Section("Journey destination") {
             if let name = link.destination["name"] as? String {
                 Label(name, systemImage: "mappin.circle.fill")
+                Text(link.guidance).font(.subheadline)
                 Button("Clear destination", role: .destructive) { link.destination = [:] }
             }
             TextField("Address or place", text: $query)

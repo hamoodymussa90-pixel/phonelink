@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import UIKit
 
 /// Streams Core Location updates at about 1 Hz. Always authorization and the
 /// location background mode allow updates while locked; they do not guarantee
@@ -18,6 +19,7 @@ final class LocationStreamer: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private var lastLocation: CLLocation?
+    private var lastRestart = Date.distantPast
     private var lastSent: Date = .distantPast
     private var keepAliveTimer: Timer?
 
@@ -34,7 +36,15 @@ final class LocationStreamer: NSObject, CLLocationManagerDelegate {
         // measurement, and the original fix timestamp is preserved.
         keepAliveTimer?.invalidate()
         keepAliveTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
-            guard let self, let location = self.lastLocation,
+            guard let self else { return }
+            if let fix = self.lastLocation, fix.timestamp.timeIntervalSinceNow < -18,
+               Date().timeIntervalSince(self.lastRestart) > 45,
+               UIApplication.shared.applicationState == .active {
+                self.lastRestart = Date()
+                self.manager.stopUpdatingLocation()
+                self.manager.startUpdatingLocation()
+            }
+            guard let location = self.lastLocation,
                   Date().timeIntervalSince(self.lastSent) >= 1.5 else { return }
             self.lastSent = Date()
             self.onLocation?(location)
@@ -97,8 +107,8 @@ final class LocationStreamer: NSObject, CLLocationManagerDelegate {
     }
 
     /// Protocol-v1 gps JSON for a CLLocation.
-    static func gpsJSON(for location: CLLocation, destination: [String: Any] = [:]) -> String? {
-        let payload: [String: Any] = [
+    static func gpsJSON(for location: CLLocation, destination: [String: Any] = [:], road: [String:Any] = [:]) -> String? {
+        var payload: [String: Any] = [
             "type": "gps",
             "destination": destination,
             "ts": Date().timeIntervalSince1970,
@@ -110,6 +120,7 @@ final class LocationStreamer: NSObject, CLLocationManagerDelegate {
             "altitudeM": location.altitude,
             "hAccM": location.horizontalAccuracy
         ]
+        payload.merge(road) { old,_ in old }
         guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return nil }
         return String(data: data, encoding: .utf8)
     }

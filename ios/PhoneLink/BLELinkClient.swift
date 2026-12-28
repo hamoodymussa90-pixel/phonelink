@@ -163,6 +163,18 @@ final class BLELinkClient: NSObject {
         pumpWrites()
     }
 
+    private func connectWithTimeout(_ device: CBPeripheral) {
+        central.connect(device)
+        queue.asyncAfter(deadline: .now()+15) { [weak self] in
+            guard let self, self.running, self.peripheral === device, !self.ready else { return }
+            self.central.cancelPeripheralConnection(device)
+            self.peripheral = nil
+            self.characteristics.removeAll()
+            self.pendingWrites.removeAll()
+            self.scheduleScan()
+        }
+    }
+
     private func scheduleScan() {
         guard running else { return }
         queue.asyncAfter(deadline: .now() + 2) { [weak self] in self?.scan() }
@@ -193,7 +205,7 @@ extension BLELinkClient: CBCentralManagerDelegate {
         if device.state == .connected {
             device.discoverServices([Self.serviceUUID])
         } else {
-            central.connect(device)
+            connectWithTimeout(device)
         }
     }
 
@@ -205,7 +217,7 @@ extension BLELinkClient: CBCentralManagerDelegate {
         central.stopScan()
         self.peripheral = peripheral
         peripheral.delegate = self
-        central.connect(peripheral)
+        connectWithTimeout(peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
@@ -216,6 +228,7 @@ extension BLELinkClient: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager,
                         didFailToConnect peripheral: CBPeripheral,
                         error: Error?) {
+        guard self.peripheral === peripheral else { return }
         self.peripheral = nil
         scheduleScan()
     }
